@@ -1,133 +1,128 @@
-# F1 Safety Car Early-Warning Model
+# F1 Safety Car Prediction
 
-> **Status: work in progress.** The full pipeline runs end to end and has been tested on the held-out 2026 season. Next steps are listed under [Roadmap](#roadmap).
+DATA 785 Deep Learning, final project.
 
-After every lap of a Formula 1 race, this model estimates the probability that a **safety car, virtual safety car or red flag** will start within each of the next **1 to 10 laps**.
+Predicts Formula 1 neutralisations (Safety Car, Virtual Safety Car, red flag) with two methods:
 
-A few laps of warning matter. A neutralization makes pit stops much cheaper, so knowing the risk is rising helps a strategy team decide whether to stop now or stay out.
+* **Next laps** (lap model, 03): after every lap, the probability a neutralisation event starts in the next h laps.  
+  * P(an SC / VSC / red flag starts within the next h laps)  
+  * **Race remaining:** the probability a neutralisation event will happen during the remaining laps of the race, P(at least one more before the finish)  
+  * Hazard GRU and Attention GRU, compared with a track base rate and LightGBM  
+* **Incident alert** (incident model, 04): seconds after a car stops on track or a yellow flag comes out, the probability that it will become a neutralisation event.  
+  * P(nothing / VSC / SC or red flag)  
+  * Gradient boosting, compared with simple rules
 
-![Predicted risk during the 2026 Australian Grand Prix](figures/race_example_australia_2026.png)
+Both models run together in a **live dashboard** (05) that can also replay any finished race.
 
-*2026 Australian GP, from the unseen test season: the model's chance of an event within 5 laps (red line, GRU + history) climbs in the lap or two before each of the three neutralizations. Red lines mark when each event started; yellow marks neutralized laps.*
+**Note:** OpenF1 has live timing but requires a paid sponsor account. This version is designed to replay races, which only works outside the time of an F1 event.
 
----
+## Data Sources
 
-## Data
+* **Mendeley:** *Multi-Season Formula 1 Lap Dataset with Race-Control-Based Safety Car Labels (2022-2025)*, T. R. Siam, Version 1, 16 February 2026, DOI [10.17632/djr8rnjtjp.1](https://data.mendeley.com/datasets/djr8rnjtjp/1), the main labelled data. Download it and put the file(s) in `data/raw/mendeley/`  
+* **Jolpica F1:** lap times for 2000–2021, downloaded automatically by 00\. Free for non-commercial use  
+* **OpenF1:** 2026 races, sprints, race control, car speed and position data, downloaded automatically by 00b, 00c, 02, 04 and 05\. Historical data is free; **live** data during a session needs an OpenF1 sponsor account  
+* **FastF1:** red flags and an SC/VSC cross-check for the 2022 races in 01, downloaded automatically.  
+  * **Note:** FastF1 race data for 2023–2025 now needs an F1 account login, so those red flags come from the Mendeley labels and the missing-lap pattern instead&nbsp;  
+  * **Note:** FastF1 has a limited rate of downloads per hour. If 01 hits it, the notebook waits an hour and carries on by itself (finished races are cached in \`data/fastf1\_cache\`)&nbsp;
 
-| Source | Seasons | Races | What it adds |
-| --- | --- | --- | --- |
-| [Jolpica F1](https://github.com/jolpica/jolpica-f1) (Ergast successor) | 2000–2021 | 410 | Lap times, positions, retirements. **No flags**, so labels are inferred (see below). |
-| Mendeley labeled F1 dataset + [FastF1](https://github.com/theOehrly/Fast-F1) | 2022–2025 | 91 | Official SC / VSC / red-flag labels, tires, weather, race control |
-| [OpenF1](https://openf1.org) API | 2026 | 19 | Every finished 2026 race, labeled from race-control messages |
+## Setup
 
-That's about **520 races across 27 seasons** and about **570,000 driver-laps**.
+*Untested outside of Google Colab.* I don't see a reason it would not work outside of Colab, but it is currently untested.
 
-**Inferring pre-2022 safety cars.** The historical data has no flags. When the safety car comes out, though, the whole field slows down sharply, so a lap is labeled neutralized when both the median and the 25th-percentile lap times fall well below that race's normal green-flag pace. I checked this rule against official race-control messages for 68 races from 2023–25:
+1. Copy the project to Google Drive as `MyDrive/F1_SC_Project` (every notebook mounts Drive and works in that folder; outside Colab it uses the current folder)  
+2. Put the Mendeley file(s) in `data/raw/mendeley/`  
+3. Open the notebooks in Google Colab. Packages missing from Colab are installed in the first cell (`!pip install -q fastf1`); to run locally, use `pip install -r requirements.txt`. Tested on Python 3.13 in Google Colab, with the package versions in `requirements.txt`  
+4. Optional, for live data in 05: add `OPENF1_USERNAME` and `OPENF1_PASSWORD` to **Colab Secrets** (key icon on the left). Never put them in a notebook. Needs to be a paid sponsor account
 
-- It found **98%** of real deployments (82 of 84).
-- **88%** of the periods it flagged were real (70 of 80).
+## Quick Start (single entry point)
 
-## Approach
-
-**Features (90 per lap).** Each lap uses only information available by the end of that lap:
-- **Track history:** events per race, per-lap hazard by race phase, restart risk, street circuits
-- **Lap-1 risk:** how often this track has an opening-lap incident
-- **Driver risk:** incident rates of the drivers still running
-- **Wet–dry transitions:** rain starting or stopping, tire crossovers, a field on mixed tires
-- **Gaps between cars:** cars within 1 s, DRS trains, close battles
-- **Race state:** pace, gaps, retirements, weather
-
-**Leakage control**
-- Time-based split: **train 2022–24 · validate 2025 · test 2026**
-- Track and driver rates are fitted on training races only. Training rows use leave-one-race-out rates, shrunk toward the average with empirical Bayes.
-- 2026 was used once, for the final evaluation. Nothing was tuned on it.
-
-**Model.** A small **GRU recurrent network** (3,418 parameters, 5-seed ensemble) reads the race lap by lap, as it would see it live.
-- **Hazard output.** For each lap ahead, the network predicts the chance an event starts on that exact lap. These combine into P(event within h laps), so the 10-lap risk can never come out lower than the 5-lap risk.
-- **Transfer learning.** The model is pre-trained on the 410 historical races using the 55 features every era has, then fine-tuned on 2022+ with all 90.
-- **Final model.** Settings were chosen on 2025, then the model was retrained on 2022–25 and tested on 2026.
-
-**Baselines**
-- **Track base rate:** each track's historical per-lap rate
-- **LightGBM:** one model per horizon on the same features, with no memory of earlier laps
-
-## Results: 2026 test season (19 races, 37 neutralizations)
-
-**PR-AUC** is the main score. A model with no skill scores the share of laps that have an event coming.
-
-| Horizon | No-skill | Track base rate | LightGBM | GRU | **GRU + history** |
-| --- | --- | --- | --- | --- | --- |
-| 1 lap | 0.035 | 0.037 | 0.088 | 0.062 | **0.131** |
-| 3 laps | 0.100 | 0.105 | 0.129 | 0.130 | **0.179** |
-| 5 laps | 0.158 | 0.165 | 0.182 | 0.186 | **0.211** |
-| 10 laps | 0.290 | 0.304 | 0.318 | 0.337 | **0.343** |
-
-*All models were trained on 2022–25.*
-
-![Test PR-AUC by horizon](figures/pr_auc_by_horizon_2026.png)
-
-- **GRU + history beats every baseline at every horizon from 1 to 10 laps.** It's strongest at short range: 3.7× no-skill at 1 lap.
-- **Pre-training on 2000–21 doubles 1-lap PR-AUC** (0.131 vs. 0.062 without it). Most of what the model knows comes from the historical races.
-- **Its advantage shrinks at longer horizons.** Ten laps out, a neutralization is close to random.
-
-**As an alarm.** The table shows the trade-off on 2026 when the alarm fires on a set share of green laps. The threshold is set on 2022–25, never on 2026.
-
-| Alarm rate | Events warned ≥ 1 lap ahead | Median warning | False alarms per race |
-| --- | --- | --- | --- |
-| 5% | 51% | 1 lap | 1.5 |
-| **10%** | **62%** | **2 laps** | **1.8** |
-| 20% | 70% | 3 laps | 2.6 |
-
-![Alarm trade-off](figures/alarm_tradeoff_2026.png)
-
-### Honest caveats
-- **2026 ran hot.** It had almost twice the training seasons' event rate: 29% of green laps had an event within 10 laps, against 15% in 2022–24. That was the first season under the new regulations, so it's a hard test.
-- **The model mostly reacts to precursors.** It reacts to early signs of an incident (slowing cars, retirements, a gap opening up), so most warnings come 1–2 laps ahead. It can't forecast a crash 10 laps out, and nothing can.
-- **The test season is small:** 37 events, so the percentages above are noisy.
-
-## Repository
+`run_all.py` runs every notebook below in order, saves each one with its outputs, and stops at the first error. It works on any OS, and all paths are relative to the project folder.
 
 ```
-00_history.ipynb               Download 2000–2021 laps (Jolpica), infer SC laps, validate the rule
-00b_season_2026_v2.ipynb       Download finished 2026 races (OpenF1) with real labels
-01_data_cleaning_v4.ipynb      Merge all sources, clean, label each lap, assign splits
-02_feature_engineering_v4.ipynb  Leakage-safe features, saved feature config
-03_model_v5.ipynb              GRU hazard model, baselines, evaluation, final 2026 test, live prediction
-figures/                       Plots used in this README
+python run_all.py              # everything, 00 -> 06
+python run_all.py --start 03   # resume from 03
 ```
 
-## How to run
+In Colab (GPU runtime, recommended for 03):
 
-Run the notebooks in order: `00 → 00b → 01 → 02 → 03`. They were built in Google Colab and save to a `F1_SC_Project` folder in Google Drive. Outside Colab they use the current folder.
-
-```bash
-pip install numpy pandas pyarrow matplotlib scikit-learn torch lightgbm fastf1 requests
+```
+from google.colab import drive; drive.mount("/content/drive")
+%cd /content/drive/MyDrive/F1_SC_Project
+!python run_all.py
 ```
 
-Raw data and trained models aren't in this repo because they're large. The notebooks download everything again:
-- Jolpica database dump
-- OpenF1 API
-- FastF1 cache
-- Mendeley dataset (download separately and place in `data/raw/`)
+**Key results:** every figure and table in the report is made by `06_results` (`reports/figures/`, `reports/tables/`).
 
-`predict_live()` in notebook 03 loads the saved model and returns the risk after the latest lap of a race in progress.
+## Run Order
 
-## Roadmap
+`run_all.py` runs these in order; they can also be run one by one, top to bottom. Each one reads what the one before saved.
 
-- [ ] **Yellow flags as precursor events.** Add sector and double-yellow flags from race-control messages, since a yellow often comes just before a safety car.
-- [ ] **Model tuning.** Try deeper and wider networks with a systematic hyperparameter search, plus stronger regularization so the extra epochs don't overfit.
-- [ ] **Results notebook.** One clean notebook that loads the saved predictions and metrics and tells the story with the final tables and charts.
-- [ ] **Live dashboard.** Replay a race lap by lap, or follow one live through OpenF1, showing the risk curve and the alarm.
+| Notebook | What it does | Main output |
+| :---- | :---- | :---- |
+| `00_history` | 2000–2021 races from Jolpica, with SC / red flag inferred from lap times | `data/raw/history/history_driver_laps.parquet` |
+| `00b_season_2026` | finished 2026 races from OpenF1, real race-control labels | `data/raw/history/season_2026_driver_laps.parquet` |
+| `00c_sprints` | sprint races from OpenF1 | `data/raw/history/sprints_driver_laps.parquet` |
+| `01_data_cleaning` | cleans Mendeley 2022–25 \+ the races above, adds FastF1 labels, builds the race-lap table | `data/processed/` |
+| `02_feature_engineering` | track history, lap-1 risk, driver risk, wet/dry, gaps, yellow flags, stopped cars, leakage check | `data/processed/race_laps_features.parquet`, feature config |
+| `03_model` | lap model: GRU / Attention GRU, race remaining, seed spread, race bootstrap; feedback experiments | `models/`, `data/processed/predictions.parquet`, `v10_*.csv`, `model_comparison.csv`, `feature_importance_vs_dummy.csv`, `v9_comparison.csv` |
+| `04_incident_escalation` | incident model: stops \+ yellow flags → P(nothing / VSC / SC or red) | `models/incident/`, `data/processed/incidents.parquet` |
+| `05_live_dashboard` | live or replay dashboard with both models | `data/live/*_predictions.csv` |
+| `06_results` | every figure and table for the report, including the feedback experiments from 03; library versions and a figure index | `reports/figures/`, `reports/tables/`, `reports_all.zip` |
 
-## Tools
+**Before a full re-run**, delete the OpenF1 caches `data/raw/openf1_2026/` and `data/raw/openf1_sprints/` so the races are rebuilt with the current race-control parsing.
 
-Python · PyTorch · LightGBM · scikit-learn · pandas · NumPy · Matplotlib · FastF1 · OpenF1 · Google Colab
+`00b` can be re-run after each race weekend; only new races are downloaded.
 
-## Data credits
+**Full rebuild:** everything in `data/processed`, `models` and `reports` is made by the nine notebooks, so the project can be wiped (keeping only the Mendeley files) and re-run from 00\. The feedback experiments (synthetic data, random dummy, sprints in/out, weak-feature cut) are rebuilt by the last section of 03 (`model_comparison.csv`, `feature_importance_vs_dummy.csv`, `v9_comparison.csv`); the file names are kept from the versions that first made them.
 
-- Historical lap data: [Jolpica F1](https://github.com/jolpica/jolpica-f1) database dump, for non-commercial use
-- 2026 data: [OpenF1](https://openf1.org)
-- Timing data: [FastF1](https://github.com/theOehrly/Fast-F1)
-- 2022–25 labels: the labeled F1 dataset published on Mendeley Data
+## Live Dashboard (05)
 
-*Personal project by Taylor Stafford, MS Data Science student at UNC Chapel Hill. Not affiliated with Formula 1 or any F1 team.*
+Set these in Section 1:
+
+* `MODE = "replay"`: replays a finished race (`REPLAY_SEASON` at `EVENT`) lap by lap, as if it were live  
+* `MODE = "live"`: updates every `REFRESH_SECONDS` during the race. If OpenF1 blocks real-time data (no sponsor account), the dashboard falls back to the race clock \+ track history and keeps trying live  
+* After the race, `score_race()` (Section 10\) downloads the race again from OpenF1 and checks how early each SC / VSC / red flag was warned
+
+## Folder Structure
+
+```
+F1_SC_Project/
+├── 00_history.ipynb … 06_results.ipynb
+├── run_all.py               runs every notebook in order
+├── requirements.txt         package versions
+├── README.md
+├── CHANGELOG.md             what changed between versions
+├── data/
+│   ├── raw/
+│   │   ├── mendeley/        Mendeley files (you add these)
+│   │   ├── jolpica/         Jolpica dump (00)
+│   │   ├── history/         driver laps from 00, 00b, 00c
+│   │   ├── openf1_2026/     OpenF1 cache (00b)
+│   │   └── openf1_sprints/  OpenF1 cache (00c)
+│   ├── processed/           clean tables, features, predictions, comparisons
+│   └── live/                dashboard prediction logs (05)
+├── models/                  lap models (03)
+│   └── incident/            incident model (04)
+├── reports/
+│   ├── figures/             PNG figures (06)
+│   └── tables/              CSV tables (06)
+└── reports_all.zip          zip of reports/ (06)
+```
+
+## Evaluation
+
+* **Splits by season:** 2000–2021 history (pre-train) and 2022–2024 train, 2025 validation (every choice is made here), 2026 test (never used for any choice)  
+* **Metric:** PR-AUC (events are rare), with a **race bootstrap** (whole races resampled) for error bars, and seed spread for training noise  
+* All results, figures and tables are made by `06_results`
+
+## Changelog
+
+Notebook names no longer carry a version number (`_v#`); data and model file names were kept, so some still carry the version that made them (e.g. `v10_*.csv`, `v9_comparison.csv`). See `CHANGELOG.md` for what changed between versions.
+
+## Licences
+
+All have free options available that will run without any intervention other than downloading the Mendeley dataset.
+
+* Jolpica F1 database: non-commercial use, cite in the report  
+* OpenF1 and FastF1: see their sites for terms  
+* Mendeley dataset: see its licence on the dataset page

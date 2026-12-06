@@ -1,0 +1,22 @@
+##Data
+numpy==2.4.6
+pandas==2.2.3
+pyarrow==23.0.1
+
+##Plots
+matplotlib==3.10.0
+
+##Models
+scikit-learn==1.6.1
+joblib==1.6.0
+torch==2.14.1
+lightgbm==4.6.0
+
+##Downloads (Jolpica, OpenF1, FastF1)
+requests==2.32.4
+fastf1==3.10.0
+
+##run_all.py
+nbclient==0.10.4
+nbformat==5.11.1
+ipykernel==6.17.1
