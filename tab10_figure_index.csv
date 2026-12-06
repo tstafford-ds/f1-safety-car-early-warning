@@ -1,0 +1,21 @@
+figure,shows,report section
+fig01_events_by_season,"Events per race by season, when in a race they start",Data
+fig02_pr_auc_by_horizon,"PR-AUC by horizon, 2025 and 2026",Results: next laps
+fig03_versions_error_bars,Versions with seed SD and race bootstrap,Results: next laps
+fig04_alarm_tradeoff,"Detection vs false alarms, warning lead",Results: next laps
+fig05_calibration_h5,"Calibration of the main model, h = 5",Results: next laps
+fig06_feature_importance,Permutation importance of the main model,Results: next laps
+fig07_example_race,One 2026 race lap by lap,Results: next laps / dashboard
+fig08_race_remaining_skill,Race remaining: Brier skill vs base rate,Results: race remaining
+fig09_race_remaining_by_laps_left,Race remaining: predicted vs observed by laps left,Results: race remaining
+fig10_incident_models_vs_rules,"Incident models vs rules, PR-AUC",Results: incident model
+fig11_incident_detection_vs_false_alarms,Incident alarm: caught vs false alarms,Results: incident model
+fig12_incident_lead_and_escalation,"Lead time, what makes a stop escalate",Results: incident model
+fig13_incident_feature_importance,Incident model feature importance,Results: incident model
+fig14_incident_pr_curve_2026,"Incident-level PR curve, 2026",Results: incident model
+fig15_feedback_v8_synthetic_dummy,Synthetic races and random dummy (lap model),Feedback
+fig16_feedback_dummy_importance,Importance vs random dummy (lap model),Feedback
+fig17_feedback_v9_sprints_cut,"Sprints in/out, weak features cut",Feedback
+fig18_feedback_practice,Practice and qualifying incidents,Feedback
+fig19_feedback_incident_experiments,Feedback ideas on the incident model,Feedback
+fig20_feedback_incident_dummy_importance,Incident model vs random dummy,Feedback

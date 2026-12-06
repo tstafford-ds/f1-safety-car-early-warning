@@ -1,0 +1,9 @@
+model,metric,value,baseline,baseline is
+Next laps: GRU (v8 features),"mean PR-AUC h=1-10, 2026",0.22769408906637606,0.14840961986035686,no-skill
+Next laps: GRU (v8 features),"PR-AUC h=1, 2026",0.17147360273870982,0.031031807602792862,no-skill
+Race remaining: Attention GRU,"Brier skill vs base rate, 2025",0.1127078535342879,0.0,track base rate
+Race remaining: GRU (v8 features),"Brier skill vs base rate, 2026",-0.188744578148625,0.0,track base rate
+Incident: Gradient boosting + practice (2023-25),"PR-AUC, 2026",0.4458494197957388,0.209795130381347,best rule
+Incident: Gradient boosting + practice (2023-25),"share of deployments caught, 2026",0.3953488372093023,,
+Incident: Gradient boosting + practice (2023-25),"median warning (s), 2026",31.0,,
+Incident: Gradient boosting + practice (2023-25),"false alarms per race, 2026",0.7037037037037037,2.037037037037037,rule: stopped ≥ 10 s

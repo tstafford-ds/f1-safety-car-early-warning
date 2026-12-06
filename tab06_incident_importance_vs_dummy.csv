@@ -1,0 +1,25 @@
+,PR-AUC drop,beats_dummy
+yellow_sectors_active,0.12771792413014582,True
+off_line_m,0.10530604769226286,True
+lap_frac,0.08167238102125167,True
+secs_since_restart,0.04860068694510331,True
+stopped_now,0.02494801142536789,True
+stop_secs_so_far,0.011289429132922324,True
+rain,0.008233816967963103,True
+secs_since_alert,0.0072159687432093115,True
+n_yellow,0.006868073657497286,True
+n_double_yellow,0.004009946545346366,True
+car_moved_again,0.0029432528586990302,True
+street,0.0023252862695101405,True
+is_sprint,0.0015044047028627493,True
+n_stop_cars,0.0013272105693943991,True
+lap_le_2,3.96713224180667e-05,True
+has_stop,3.328567013693995e-05,True
+is_practice,0.0,True
+msg_stopped,0.0,True
+laps_left,-0.0005557521239692553,True
+msg_debris,-0.0014193720735932835,True
+double_yellow_active,-0.0020976269902149847,True
+random_dummy,-0.002726389441336896,False
+msg_collision,-0.002827771774442689,False
+lap,-0.00916884081374314,False

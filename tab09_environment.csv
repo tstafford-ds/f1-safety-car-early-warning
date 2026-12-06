@@ -1,0 +1,10 @@
+,value
+python,3.13.18
+numpy,2.4.6
+pandas,2.2.3
+scikit-learn,1.6.1
+matplotlib,3.10.0
+torch,2.14.1+cpu
+seed,0
+bootstrap samples,300
+incident seeds,5

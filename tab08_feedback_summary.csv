@@ -1,0 +1,9 @@
+feedback,where,2025 change,2026 change,metric,noise test,2026 change 90% range,verdict on 2026
+Synthetic races (lap model),03 v8,0.001969731992616519,0.011528484491963503,mean PR-AUC,seed SD (0.011) only,,"up, beyond seed noise"
+Random dummy feature (lap model),03 v8,-0.0005658254391822659,0.0008022888758141833,mean PR-AUC,seed SD (0.011) only,,tie (within seed noise)
+Sprints added (lap model),03 v9,-0.00120515115426173,-0.0035217335009118944,mean PR-AUC,seed SD (0.011) only,,tie (within seed noise)
+Features below the dummy cut (lap model),03 v9,0.0537153607408577,0.02666186323146641,mean PR-AUC,seed SD (0.011) only,,"up, beyond seed noise"
+Practice & qualifying incidents (vs races only),04 / 06,0.014860744008712179,0.0645097882295303,PR-AUC (incident),paired race bootstrap,+0.017 to +0.113,helped
+Synthetic incidents (vs races only),04 / 06,-0.04275936492920318,0.042452569317413424,PR-AUC (incident),paired race bootstrap,-0.018 to +0.099,tie (range includes 0)
+Synthetic incidents on top of practice,04 / 06,-0.01910483403668506,0.02019213470008191,PR-AUC (incident),paired race bootstrap,-0.025 to +0.068,tie (range includes 0)
+"Random dummy feature (incident model, vs + practice)",04 / 06,-0.00617899582643977,-0.0015581485305600218,PR-AUC (incident),paired race bootstrap,-0.012 to +0.008,tie (range includes 0)

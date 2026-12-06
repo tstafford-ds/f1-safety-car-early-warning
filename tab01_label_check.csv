@@ -1,0 +1,5 @@
+split,races,events per race,races with 0 events,races with 3+ events,events <= 2 laps after another,positive rate h=1
+history,410,0.0,1.0,0.0,,0.014664949524323876
+train,79,0.0,1.0,0.0,,0.025719378660555132
+val,29,0.0,1.0,0.0,,0.02641232575201761
+test,27,0.0,1.0,0.0,,0.031031807602792862
